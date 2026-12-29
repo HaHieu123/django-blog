@@ -1,9 +1,11 @@
-from django.core.paginator import Paginator,EmptyPage,PageNotAnInteger
+from django.core.paginator import Paginator
 from django.core.mail import send_mail
 from django.http import BadHeaderError
 from django.views.decorators.http import require_POST
 import logging
 import smtplib
+
+from taggit.models import Tag
 
 from .models import Post
 from django.shortcuts import get_object_or_404,render
@@ -17,27 +19,28 @@ class PostListView(ListView):
     context_object_name = 'posts'
     paginate_by = 3
     template_name = 'blog/post/list.html'
-"""
+
 #DISPLAY TRANG CHU DE DOOMSCROLL
-def post_list(request):
+def post_list(request, tag_slug=None):
     posts = Post.published.all()
+    tag = None
+    if tag_slug:
+        tag = get_object_or_404(Tag, slug=tag_slug)
+        posts = posts.filter(tags__in=[tag])
     #Paginator with 3 posts per page
     paginator = Paginator(posts, 3)
     page_number = request.GET.get('page')
-    try:
-        posts = paginator.get_page(page_number)
-    except PageNotAnInteger:
-        #ko phai so nguyen thi ve trang dau tien
-        posts = paginator.get(1)
-    except EmptyPage:
-       #neu trang do khong ton tai
-       posts = paginator.page(paginator.num_pages)
+    posts = paginator.get_page(page_number)
     return render(
         request,
         'blog/post/list.html',
-        {'posts': posts}
+        {
+            'posts': posts,
+            'tag': tag,
+            'page_obj': posts,
+        }
     )
-"""
+
 #DISPLAY 1 POST DUY NHAT
 def post_detail(request,year,month,day,post):
     post = get_object_or_404(
