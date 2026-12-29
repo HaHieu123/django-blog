@@ -1,4 +1,4 @@
-from django.core.paginator import Paginator
+from django.core.paginator import Paginator,EmptyPage,PageNotAnInteger
 from .models import Post
 from django.shortcuts import get_object_or_404,render
 
@@ -8,7 +8,14 @@ def post_list(request):
     #Paginator with 3 posts per page
     paginator = Paginator(posts, 3)
     page_number = request.GET.get('page')
-    posts = paginator.get_page(page_number)
+    try:
+        posts = paginator.get_page(page_number)
+    except PageNotAnInteger:
+        #ko phai so nguyen thi ve trang dau tien
+        posts = paginator.get(1)
+    except EmptyPage:
+       #neu trang do khong ton tai
+       posts = paginator.page(paginator.num_pages)
     return render(
         request,
         'blog/post/list.html',
