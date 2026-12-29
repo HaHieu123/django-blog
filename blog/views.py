@@ -11,6 +11,7 @@ from .models import Post
 from django.shortcuts import get_object_or_404,render
 from django.views.generic import ListView
 from .forms import CommentForm, EmailPostFrom
+from django.db.models import Count
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,14 @@ def post_detail(request,year,month,day,post):
     except Post.DoesNotExist:
         raise Http404("No Post Found.")
     """
+    #List of similar posts
+    post_tags_ids = post.tags.values_list('id',flat=True)
+    similar_posts = Post.published.filter(
+        tags__in = post_tags_ids
+    ).exclude(id=post.id)
+    similar_posts = similar_posts.annotate(
+        same_tags=Count('tags')
+    ).order_by('-same_tags', '-publish')[:4]
     return render(
         request,
         'blog/post/detail.html',
@@ -64,6 +73,7 @@ def post_detail(request,year,month,day,post):
             'post': post,
             'comments': post.comments.filter(active=True),
             'comment_form': CommentForm(),
+            'similar_posts': similar_posts,
         }
     )
 #DISPLAY FORM DE NGUOI DUNG DIEN THONG TIN
