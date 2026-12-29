@@ -1,8 +1,15 @@
 from django.core.paginator import Paginator,EmptyPage,PageNotAnInteger
+from django.core.mail import send_mail
+from django.http import BadHeaderError
+import logging
+import smtplib
+
 from .models import Post
 from django.shortcuts import get_object_or_404,render
 from django.views.generic import ListView
 from .forms import EmailPostFrom
+
+logger = logging.getLogger(__name__)
 
 class PostListView(ListView):
     queryset = Post.published.all()
@@ -60,13 +67,34 @@ def post_share(request,post_id):
         status=Post.Status.PUBLISHED,
     )
 
+    sent = False
+    error = None
     if request.method == 'POST':
         #form submitted
         form = EmailPostFrom(request.POST)
         if form.is_valid():
             #form fields passed validation
             cd = form.cleaned_data
-            # .. send email
+            post_url = request.build_absolute_uri(post.get_absolute_url())
+            subject = f"{cd['name']} recommends you read {post.title}"
+            message = (
+                f"Read \"{post.title}\" at {post_url}\n\n"
+                f"{cd['name']} ({cd['email']}) says:\n"
+                f"{cd['comments']}"
+            )
+            try:
+                sent = send_mail(
+                    subject,
+                    message,
+                    None,
+                    [cd['to']],
+                    fail_silently=False,
+                ) == 1
+                if not sent:
+                    error = 'Mail could not be sent. Please try again later.'
+            except (BadHeaderError, smtplib.SMTPException, OSError):
+                logger.exception('Failed to send post share email')
+                error = 'Mail could not be sent. Please try again later.'
     else:
         form = EmailPostFrom()
     return render(
@@ -75,5 +103,7 @@ def post_share(request,post_id):
         {
             'post':post,
             'form':form,
+            'sent':sent,
+            'error':error,
         }
     )

@@ -14,5 +14,8 @@
         </p>
         {{ post.body|linebreaks }}
     </article>
+    <p>
+        <a href="{% url 'blog:post_share' post.id %}">Share this post</a>
+    </p>
     <p><a href="{% url 'blog:post_list' %}">Back to posts</a></p>
 {% endblock %}

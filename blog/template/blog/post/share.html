@@ -1,0 +1,21 @@
+{% extends "blog/base.html" %}
+
+{% block title %}Share {{ post.title }}{% endblock %}
+
+{% block content %}
+    {% if sent %}
+        <h1>Email sent successfully</h1>
+        <p>"{{ post.title }}" was shared.</p>
+    {% else %}
+        <h1>Share "{{ post.title }}" by email</h1>
+        {% if error %}
+            <p>{{ error }}</p>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Send email</button>
+        </form>
+    {% endif %}
+    <p><a href="{{ post.get_absolute_url }}">Back to post</a></p>
+{% endblock %}
