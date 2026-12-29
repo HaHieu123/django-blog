@@ -1,13 +1,14 @@
 from django.core.paginator import Paginator,EmptyPage,PageNotAnInteger
 from django.core.mail import send_mail
 from django.http import BadHeaderError
+from django.views.decorators.http import require_POST
 import logging
 import smtplib
 
 from .models import Post
 from django.shortcuts import get_object_or_404,render
 from django.views.generic import ListView
-from .forms import EmailPostFrom
+from .forms import CommentForm, EmailPostFrom
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,11 @@ def post_detail(request,year,month,day,post):
     return render(
         request,
         'blog/post/detail.html',
-        {'post': post}
+        {
+            'post': post,
+            'comments': post.comments.filter(active=True),
+            'comment_form': CommentForm(),
+        }
     )
 #DISPLAY FORM DE NGUOI DUNG DIEN THONG TIN
 def post_share(request,post_id):
@@ -105,5 +110,28 @@ def post_share(request,post_id):
             'form':form,
             'sent':sent,
             'error':error,
+        }
+    )
+
+@require_POST
+def post_comment(request, post_id):
+    post = get_object_or_404(
+        Post,
+        id=post_id,
+        status=Post.Status.PUBLISHED,
+    )
+    comment = None
+    form = CommentForm(data=request.POST)
+    if form.is_valid():
+        comment = form.save(commit=False)
+        comment.post = post
+        comment.save()
+    return render(
+        request,
+        'blog/post/comment.html',
+        {
+            'post': post,
+            'form': form,
+            'comment': comment,
         }
     )
