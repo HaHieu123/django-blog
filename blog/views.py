@@ -61,10 +61,10 @@ def post_detail(request,year,month,day,post):
     #List of similar posts
     post_tags_ids = post.tags.values_list('id',flat=True)
     similar_posts = Post.published.filter(
-        tags__in = post_tags_ids
-    ).exclude(id=post.id)
+        tags__id__in=post_tags_ids
+    ).exclude(pk=post.pk)
     similar_posts = similar_posts.annotate(
-        same_tags=Count('tags')
+        same_tags=Count('tags', distinct=True)
     ).order_by('-same_tags', '-publish')[:4]
     return render(
         request,
