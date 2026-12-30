@@ -29,6 +29,13 @@ class PostSearchTests(TestCase):
             body='framework framework framework',
             status=Post.Status.PUBLISHED,
         )
+        title_match_post = Post.objects.create(
+            title='Framework match in title',
+            slug='framework-match-in-title',
+            author=self.author,
+            body='This body does not contain the query.',
+            status=Post.Status.PUBLISHED,
+        )
         Post.objects.create(
             title='Draft post',
             slug='draft-post-search',
@@ -46,11 +53,14 @@ class PostSearchTests(TestCase):
         results = list(response.context['results'])
         self.assertEqual(
             {post.pk for post in results},
-            {published_post.pk, more_relevant_post.pk},
+            {more_relevant_post.pk, title_match_post.pk},
         )
         ranks = [post.rank for post in results]
         self.assertEqual(ranks, sorted(ranks, reverse=True))
-        self.assertContains(response, 'Published post')
+        self.assertNotIn(published_post.pk, {post.pk for post in results})
+        self.assertGreaterEqual(ranks[-1], 0.3)
+        self.assertContains(response, 'More relevant post')
+        self.assertContains(response, 'Framework match in title')
         self.assertNotContains(response, 'Draft post')
 
     def test_blank_search_returns_no_results(self):
