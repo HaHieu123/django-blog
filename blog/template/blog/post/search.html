@@ -1,4 +1,5 @@
 {% extends "blog/base.html" %}
+{% load blog_tags %}
 
 {% block title %}Search posts{% endblock %}
 
@@ -8,11 +9,17 @@
         {{ form.as_p }}
         <button type="submit">Search</button>
     </form>
+
     {% if query %}
         <h2>Results for "{{ query }}"</h2>
+        {% with results.count as total_results %}
+            <p>Found {{ total_results }} result{{ total_results|pluralize }}.</p>
+        {% endwith %}
         {% for post in results %}
-            <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-            {{ post.body|truncatewords:30|linebreaks }}
+            <h3>
+                <a href="{{ post.get_absolute_url }}">{{ post.title }}</a>
+            </h3>
+            {{ post.body|markdown|truncatewords_html:12 }}
         {% empty %}
             <p>No published posts matched your search.</p>
         {% endfor %}
