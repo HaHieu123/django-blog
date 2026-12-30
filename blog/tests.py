@@ -1,8 +1,10 @@
 
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
+from unittest import skipUnless
 
 from .models import Post
 
@@ -11,12 +13,20 @@ class PostSearchTests(TestCase):
     def setUp(self):
         self.author = get_user_model().objects.create_user(username='search-user')
 
-    def test_search_returns_matching_published_posts_only(self):
+    @skipUnless(connection.vendor == 'postgresql', 'PostgreSQL full-text search required')
+    def test_search_returns_ranked_published_posts_only(self):
         published_post = Post.objects.create(
             title='Published post',
             slug='published-post-search',
             author=self.author,
             body='A post about framework search.',
+            status=Post.Status.PUBLISHED,
+        )
+        more_relevant_post = Post.objects.create(
+            title='More relevant post',
+            slug='more-relevant-post-search',
+            author=self.author,
+            body='framework framework framework',
             status=Post.Status.PUBLISHED,
         )
         Post.objects.create(
@@ -33,7 +43,13 @@ class PostSearchTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(list(response.context['results']), [published_post])
+        results = list(response.context['results'])
+        self.assertEqual(
+            {post.pk for post in results},
+            {published_post.pk, more_relevant_post.pk},
+        )
+        ranks = [post.rank for post in results]
+        self.assertEqual(ranks, sorted(ranks, reverse=True))
         self.assertContains(response, 'Published post')
         self.assertNotContains(response, 'Draft post')
 
@@ -44,6 +60,7 @@ class PostSearchTests(TestCase):
         self.assertEqual(list(response.context['results']), [])
         self.assertContains(response, 'Enter a search term')
 
+    @skipUnless(connection.vendor == 'postgresql', 'PostgreSQL full-text search required')
     def test_search_matches_title(self):
         matching_post = Post.objects.create(
             title='A distinctive searchable title',

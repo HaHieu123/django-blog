@@ -1,5 +1,7 @@
 from django.core.paginator import Paginator
 from django.core.mail import send_mail
+from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
+from django.db.models import Count
 from django.http import BadHeaderError
 from django.views.decorators.http import require_POST
 import logging
@@ -11,7 +13,6 @@ from .models import Post
 from django.shortcuts import get_object_or_404,render
 from django.views.generic import ListView
 from .forms import CommentForm, EmailPostFrom, SearchForm
-from django.db.models import Count, Q
 
 logger = logging.getLogger(__name__)
 
@@ -42,16 +43,25 @@ def post_list(request, tag_slug=None):
         }
     )
 
-
+#chuc nang tim kiem
 def post_search(request):
-    form = SearchForm(request.GET or None)
-    query = ''
+    form = SearchForm()
+    query = None
     results = Post.published.none()
-    if form.is_bound and form.is_valid():
-        query = form.cleaned_data['query']
-        results = Post.published.filter(
-            Q(title__icontains=query) | Q(body__icontains=query)
-        )
+    if 'query' in request.GET:
+        form = SearchForm(request.GET)
+        if form.is_valid():
+            query = form.cleaned_data['query']
+            search_vector = SearchVector('title', 'body')
+            search_query = SearchQuery(query)
+            results = (
+                Post.published.annotate(
+                    search=search_vector,
+                    rank=SearchRank(search_vector, search_query),
+                )
+                .filter(search=search_query)
+                .order_by('-rank')
+            )
     return render(
         request,
         'blog/post/search.html',
@@ -146,7 +156,7 @@ def post_share(request,post_id):
             'error':error,
         }
     )
-
+#RENDER COMMENT CUA POST
 @require_POST
 def post_comment(request, post_id):
     post = get_object_or_404(
