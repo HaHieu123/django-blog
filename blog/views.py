@@ -42,6 +42,22 @@ def post_list(request, tag_slug=None):
         }
     )
 
+
+def post_search(request):
+    query = request.GET.get('query', '').strip()
+    results = Post.published.none()
+    if query:
+        results = Post.published.filter(body__contains=query)
+    return render(
+        request,
+        'blog/post/search.html',
+        {
+            'query': query,
+            'results': results,
+        }
+    )
+
+
 #DISPLAY 1 POST DUY NHAT
 def post_detail(request,year,month,day,post):
     post = get_object_or_404(

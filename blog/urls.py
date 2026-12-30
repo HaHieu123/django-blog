@@ -1,10 +1,12 @@
 from django.urls import path
 from . import views
+from .feeds import LatestPostsFeed
 app_name = 'blog'
 
 urlpatterns = [
     #POST views
     path('', views.post_list, name='post_list'),
+    path('search/', views.post_search, name='post_search'),
     path(
         'tag/<slug:tag_slug>/', views.post_list, name = 'post_list_by_tag'
     ),
@@ -18,4 +20,5 @@ urlpatterns = [
     path('<int:post_id>/share/',
          views.post_share,
          name='post_share'),
+    path('feed/',LatestPostsFeed(), name='post_feed'),
 ]
