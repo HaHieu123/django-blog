@@ -10,8 +10,8 @@ from taggit.models import Tag
 from .models import Post
 from django.shortcuts import get_object_or_404,render
 from django.views.generic import ListView
-from .forms import CommentForm, EmailPostFrom
-from django.db.models import Count
+from .forms import CommentForm, EmailPostFrom, SearchForm
+from django.db.models import Count, Q
 
 logger = logging.getLogger(__name__)
 
@@ -44,14 +44,19 @@ def post_list(request, tag_slug=None):
 
 
 def post_search(request):
-    query = request.GET.get('query', '').strip()
+    form = SearchForm(request.GET or None)
+    query = ''
     results = Post.published.none()
-    if query:
-        results = Post.published.filter(body__contains=query)
+    if form.is_bound and form.is_valid():
+        query = form.cleaned_data['query']
+        results = Post.published.filter(
+            Q(title__icontains=query) | Q(body__icontains=query)
+        )
     return render(
         request,
         'blog/post/search.html',
         {
+            'form': form,
             'query': query,
             'results': results,
         }

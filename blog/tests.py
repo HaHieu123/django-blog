@@ -43,3 +43,20 @@ class PostSearchTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context['results']), [])
         self.assertContains(response, 'Enter a search term')
+
+    def test_search_matches_title(self):
+        matching_post = Post.objects.create(
+            title='A distinctive searchable title',
+            slug='distinctive-searchable-title',
+            author=self.author,
+            body='The body does not contain the query.',
+            status=Post.Status.PUBLISHED,
+        )
+
+        response = self.client.get(
+            reverse('blog:post_search'),
+            {'query': 'distinctive searchable'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['results']), [matching_post])

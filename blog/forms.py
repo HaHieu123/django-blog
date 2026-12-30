@@ -1,5 +1,11 @@
 from django import forms
 from .models import Comment
+
+
+class SearchForm(forms.Form):
+    query = forms.CharField(max_length=250, label='Search posts')
+
+
 class EmailPostFrom(forms.Form):
     name = forms.CharField(max_length=250)
     email = forms.EmailField()

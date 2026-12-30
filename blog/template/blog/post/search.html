@@ -4,6 +4,10 @@
 
 {% block content %}
     <h1>Search posts</h1>
+    <form action="{% url 'blog:post_search' %}" method="get">
+        {{ form.as_p }}
+        <button type="submit">Search</button>
+    </form>
     {% if query %}
         <h2>Results for "{{ query }}"</h2>
         {% for post in results %}
